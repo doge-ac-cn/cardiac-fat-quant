@@ -123,10 +123,14 @@ def run_batch(cfg: BatchConfig) -> dict:
         case_out.mkdir(parents=True, exist_ok=True)
         patient_id = case.name
 
-        # --- 转换 ---
+        # --- 转换 (失败自动重试一次, 排除瞬时环境因素) ---
         img_path = case_out / "original.nii.gz"
         if not img_path.exists():
             ok, meta = convert_case(case, case_out)
+            if not ok and not (meta.get("error") and "非 CT" in meta.get("error", "")):
+                logger.warning("[转换重试] %s: 30s 后重试一次", patient_id)
+                time.sleep(30)
+                ok, meta = convert_case(case, case_out)
             if not ok:
                 reason = meta.get("error", "转换失败")
                 if "非 CT" in reason and cfg.skip_mr:

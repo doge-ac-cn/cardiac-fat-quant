@@ -15,6 +15,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from dataclasses import dataclass, asdict
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
@@ -300,7 +301,7 @@ def _convert_pydicom(files: List[Path], out_path: Path) -> bool:
 
     datasets = []
     for f in files:
-        ds = pydicom.dcmread(f)
+        ds = pydicom.dcmread(f, force=True)   # 本批数据无 DICM 前导, 必须 force
         datasets.append(ds)
 
     ds0 = datasets[0]
@@ -393,14 +394,23 @@ def convert_case(case_dir: Path, out_dir: Path) -> Tuple[bool, dict]:
         tmp = Path(tmp_name)
         exe = find_dcm2niix()
         for method, payload in attempts:
-            if method == "dcm2niix-dir":
-                ok = exe is not None and _convert_dcm2niix_dir(exe, case_dir, out_path, tmp)
-            elif method == "dcm2niix-singlefile":
-                ok = exe is not None and _convert_dcm2niix_singlefile(exe, payload, out_path, tmp)
-            elif method == "simpleitk":
-                ok = _convert_simpleitk(payload, out_path)
-            else:
-                ok = _convert_pydicom(payload, out_path)
+            t0 = time.time()
+            try:
+                if method == "dcm2niix-dir":
+                    ok = exe is not None and _convert_dcm2niix_dir(exe, case_dir, out_path, tmp)
+                elif method == "dcm2niix-singlefile":
+                    ok = exe is not None and _convert_dcm2niix_singlefile(exe, payload, out_path, tmp)
+                elif method == "simpleitk":
+                    ok = _convert_simpleitk(payload, out_path)
+                else:
+                    ok = _convert_pydicom(payload, out_path)
+                logger.info("%s: %s -> %s (%.1fs)", case_dir.name, method,
+                            "ok" if ok else "failed", time.time() - t0)
+            except Exception as e:  # noqa: BLE001
+                ok = False
+                logger.warning("%s: %s 异常: %s: %s", case_dir.name, method,
+                               type(e).__name__, str(e)[:200])
+                out_path.unlink(missing_ok=True)
 
             if not ok:
                 meta[f"attempt_{method}"] = "failed"
