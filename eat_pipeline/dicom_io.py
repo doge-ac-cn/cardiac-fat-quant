@@ -437,6 +437,10 @@ def convert_case(case_dir: Path, out_dir: Path) -> Tuple[bool, dict]:
             meta["convert_method"] = method
             meta["validation"] = validation
             break
+        else:
+            # 所有方法都未通过校验
+            meta["error"] = "dcm2niix / SimpleITK / pydicom 转换或校验均失败"
+            return False, meta
 
         # HU 值均为整数, 统一转 int16 存储: 内存减半, 后续 TotalSegmentator/分析更省
         import nibabel as nib
@@ -452,9 +456,6 @@ def convert_case(case_dir: Path, out_dir: Path) -> Tuple[bool, dict]:
                 nib.save(out_img, out_path)
                 meta["validation"]["dtype"] = "int16"
                 meta["int16_normalized"] = True
-        else:
-            meta["error"] = "dcm2niix / SimpleITK / pydicom 转换或校验均失败"
-            return False, meta
 
     (out_dir / "convert_meta.json").write_text(
         json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8"
