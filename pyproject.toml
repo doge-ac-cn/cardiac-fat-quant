@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "eat-pipeline"
+version = "2.0.0"
+description = "心外膜/心周脂肪 CT 批量分析: 转换 → TotalSegmentator 分割 → LA/LV/EAT 脂肪定量"
+requires-python = ">=3.9"
+dependencies = [
+    "numpy>=1.24,<2.0",
+    "scipy>=1.10",
+    "nibabel>=5.0",
+    "pandas>=2.0",
+    "pydicom>=2.4",
+    "SimpleITK>=2.2",
+    "matplotlib>=3.7",
+    "tqdm>=4.60",
+    "psutil>=5.9",
+]
+
+[project.scripts]
+eat-pipeline = "eat_pipeline.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["eat_pipeline*"]
