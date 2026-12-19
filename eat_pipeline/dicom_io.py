@@ -161,7 +161,11 @@ def _series_spacing(items) -> float:
                 return float(np.median(np.abs(diffs)))
     except Exception:  # noqa: BLE001
         pass
-    return float(ds0.get("SliceThickness", 1.0))
+    st = ds0.get("SliceThickness", 1.0)
+    try:
+        return float(st)
+    except (TypeError, ValueError):
+        return 1.0   # 标签存在但值为空等情形
 
 
 def choose_series(case_dir: Path) -> Tuple[Optional[SeriesInfo], List[dict]]:

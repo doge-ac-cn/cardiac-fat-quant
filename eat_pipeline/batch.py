@@ -179,6 +179,15 @@ def run_batch(cfg: BatchConfig) -> dict:
                 else:
                     n_fail += 1
                 continue
+            except Exception as e:  # noqa: BLE001
+                # 兜底: 单例的任何意外异常不得中断整个批处理
+                import traceback as _tb
+                msg = f"{type(e).__name__}: {e}"
+                logger.error("[意外错误] %s: %s", patient_id, msg)
+                failures.append({"病例ID": patient_id, "分组": group,
+                                 "阶段": "转换/分割", "错误": msg[:400] + " | " + _tb.format_exc()[-400:]})
+                flush()
+                continue
 
             # 分析任务入池; 内存护栏: 可用内存不足时先等已提交任务释放
             _wait_for_ram(4.5, logger)
